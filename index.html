@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Jogo da Bomba</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      font-family: Arial, sans-serif;
+      color: white;
+      transition: background 0.5s;
+    }#score {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  font-size: 20px;
+  z-index: 10;
+}
+
+#mensagem {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 40px;
+  display: none;
+  z-index: 20;
+  text-align: center;
+}
+
+.bomba {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 24px;
+  user-select: none;
+}
+
+.mundo1 {
+  background: red;
+}
+
+.mundo2 {
+  background: blue;
+}
+
+.mundo3 {
+  background: #FFD700;
+}
+
+.roxa {
+  background: purple !important;
+}
+
+  </style>
+</head>
+<body><div id="score">Pontuação: 0</div>
+<div id="mensagem">🌍 Teleportando...</div><script>
+  let score = 0;
+  let world = 1;
+  let changed50 = false;
+  let changed200 = false;
+
+  function tocarSom() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(200, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.25);
+
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+  }
+
+  function atualizarScore() {
+    document.getElementById("score").innerText = "Pontuação: " + score;
+  }
+
+  function criarBomba(tipo = "normal") {
+    const bomba = document.createElement("div");
+    bomba.classList.add("bomba");
+
+    if (tipo === "roxa") {
+      bomba.classList.add("roxa");
+      bomba.innerHTML = "☠️";
+    } else if (world === 1) {
+      bomba.classList.add("mundo1");
+      bomba.innerHTML = "💣";
+    } else if (world === 2) {
+      bomba.classList.add("mundo2");
+      bomba.innerHTML = "💥";
+    } else {
+      bomba.classList.add("mundo3");
+      bomba.innerHTML = "💣";
+    }
+
+    bomba.style.left = Math.random() * (window.innerWidth - 50) + "px";
+    bomba.style.top = Math.random() * (window.innerHeight - 50) + "px";
+
+    bomba.onclick = () => {
+      bomba.remove();
+      score++;
+      atualizarScore();
+      tocarSom();
+
+      // Mundo 1
+      if (world === 1) {
+        spawnBombas(2);
+      }
+
+      // Mundo 2
+      else if (world === 2) {
+        spawnBombas(5);
+      }
+
+      // Mundo 3
+      else if (world === 3) {
+        spawnMundo3();
+      }
+
+      // mudança para mundo 2
+      if (score >= 50 && world === 1 && !changed50) {
+        mudarMundo2();
+      }
+
+      // mudança para mundo 3
+      if (score >= 200 && world !== 3 && !changed200) {
+        mudarMundo3();
+      }
+    };
+
+    document.body.appendChild(bomba);
+  }
+
+  function spawnBombas(qtd) {
+    for (let i = 0; i < qtd; i++) {
+      criarBomba();
+    }
+  }
+
+  function spawnMundo3() {
+    for (let i = 0; i < 10; i++) {
+      if (i === 0) {
+        criarBomba("roxa");
+      } else {
+        criarBomba();
+      }
+    }
+  }
+
+  function mudarMundo2() {
+    changed50 = true;
+    world = 2;
+
+    document.getElementById("mensagem").style.display = "block";
+    document.getElementById("mensagem").innerText = "🌍 Mundo Bombástico!";
+
+    document.body.style.background = "#001f3f";
+
+    document.querySelectorAll(".bomba").forEach(b => b.remove());
+
+    setTimeout(() => {
+      document.getElementById("mensagem").style.display = "none";
+      spawnBombas(3);
+    }, 2000);
+  }
+
+  function mudarMundo3() {
+    changed200 = true;
+    world = 3;
+
+    document.getElementById("mensagem").style.display = "block";
+    document.getElementById("mensagem").innerText = "⚡ Mundo da Bomba!";
+
+    document.body.style.background = "#3a3a00";
+
+    document.querySelectorAll(".bomba").forEach(b => b.remove());
+
+    setTimeout(() => {
+      document.getElementById("mensagem").style.display = "none";
+      spawnMundo3();
+    }, 2000);
+  }
+
+  // início
+  spawnBombas(6);
+</script></body>
